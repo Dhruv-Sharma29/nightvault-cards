@@ -1,0 +1,69 @@
+# TODO before publishing: replace the name with the one you pick and check it is unique on Marketplace.
+name: Nightvault Cards
+description: Decorative cards for your GitHub profile README, drawn from your own data.
+author: Dhruv Sharma
+branding:
+  icon: moon
+  color: red
+
+inputs:
+  github_user:
+    description: GitHub login to draw.
+    default: ${{ github.repository_owner }}
+  token:
+    description: Token for the GraphQL read and the publish push.
+    default: ${{ github.token }}
+  cards:
+    description: "Comma list: graveyard, folio, window, candles."
+    default: graveyard
+  theme:
+    description: "dark, light, or both (writes NAME-dark.svg and NAME-light.svg)."
+    default: both
+  output_dir:
+    description: Folder the SVGs are written to.
+    default: dist
+  publish_branch:
+    description: Orphan branch to force-push output_dir to. Empty string = only write files.
+    default: output
+
+outputs:
+  files:
+    description: Newline-separated list of written SVGs.
+    value: ${{ steps.draw.outputs.files }}
+
+runs:
+  using: composite
+  steps:
+    # Inputs reach the scripts only through env, never through ${{ }} inside run: (no script injection).
+    - id: draw
+      shell: bash
+      env:
+        PYTHONPATH: ${{ github.action_path }}
+        GH_USER: ${{ inputs.github_user }}
+        GH_TOKEN: ${{ inputs.token }}
+        CARDS: ${{ inputs.cards }}
+        THEME: ${{ inputs.theme }}
+        OUT: ${{ inputs.output_dir }}
+      run: python3 -m nightvault --user "$GH_USER" --cards "$CARDS" --theme "$THEME" --out "$OUT"
+
+    - if: inputs.publish_branch != ''
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        OUT: ${{ inputs.output_dir }}
+        BRANCH: ${{ inputs.publish_branch }}
+      run: |
+        set -euo pipefail
+        git check-ref-format --branch "$BRANCH" >/dev/null
+        cd "$OUT"
+        rm -rf .git
+        git init -q -b "$BRANCH"
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add -A
+        git commit -qm "Draw profile cards"
+        auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+        echo "::add-mask::$auth"
+        git -c http.extraheader="AUTHORIZATION: basic $auth" \
+          push -qf "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$BRANCH"
+        rm -rf .git

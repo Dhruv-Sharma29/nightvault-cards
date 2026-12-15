@@ -1,0 +1,19 @@
+# Copy to .github/workflows/nightvault.yml in your profile repo (the repo named after your username).
+name: Nightvault cards
+
+on:
+  schedule:
+    - cron: "0 0 * * *"   # daily
+  workflow_dispatch:
+
+permissions:
+  contents: write         # only for pushing the SVGs to the `output` branch
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      # Replace OWNER/REPO with this action's repo. Pin @v1, or a full commit SHA for maximum safety.
+      - uses: OWNER/REPO@v1
+        with:
+          cards: graveyard,folio,window,candles
