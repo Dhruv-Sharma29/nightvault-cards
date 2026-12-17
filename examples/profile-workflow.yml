@@ -13,7 +13,8 @@ jobs:
   draw:
     runs-on: ubuntu-latest
     steps:
-      # Replace OWNER/REPO with this action's repo. Pin @v1, or a full commit SHA for maximum safety.
-      - uses: OWNER/REPO@v1
+      # Pin @v1, or a full commit SHA for maximum safety.
+      - uses: Dhruv-Sharma29/nightvault-cards@v1
         with:
-          cards: graveyard,folio,window,candles
+          cards: graveyard,folio,window,candles,reliquary,plaques,arch,ornaments,pulse,belfry,epitaph
+          tagline: "Between data and decisions"

@@ -4,6 +4,7 @@ import json, sys, urllib.error, urllib.request
 # ponytail: top 100 owned repos by stars; star and language totals miss the long tail past that.
 QUERY = """query($u:String!){user(login:$u){login name
 followers{totalCount} pullRequests{totalCount} issues{totalCount}
+pinnedItems(first:6,types:REPOSITORY){nodes{...on Repository{name description stargazerCount forkCount primaryLanguage{name}}}}
 repositories(ownerAffiliations:OWNER,isFork:false,first:100,orderBy:{field:STARGAZERS,direction:DESC}){
 totalCount nodes{stargazerCount languages(first:10,orderBy:{field:SIZE,direction:DESC}){edges{size node{name}}}}}
 contributionsCollection{totalCommitContributions restrictedContributionsCount

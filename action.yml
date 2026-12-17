@@ -1,4 +1,3 @@
-# TODO before publishing: replace the name with the one you pick and check it is unique on Marketplace.
 name: Nightvault Cards
 description: Decorative cards for your GitHub profile README, drawn from your own data.
 author: Dhruv Sharma
@@ -14,8 +13,11 @@ inputs:
     description: Token for the GraphQL read and the publish push.
     default: ${{ github.token }}
   cards:
-    description: "Comma list: graveyard, folio, window, candles."
+    description: "Comma list: graveyard, folio, window, candles, reliquary, plaques, arch, ornaments, pulse, belfry, epitaph."
     default: graveyard
+  tagline:
+    description: Line under your name on the arch header.
+    default: ""
   theme:
     description: "dark, light, or both (writes NAME-dark.svg and NAME-light.svg)."
     default: both
@@ -44,7 +46,8 @@ runs:
         CARDS: ${{ inputs.cards }}
         THEME: ${{ inputs.theme }}
         OUT: ${{ inputs.output_dir }}
-      run: python3 -m nightvault --user "$GH_USER" --cards "$CARDS" --theme "$THEME" --out "$OUT"
+        TAGLINE: ${{ inputs.tagline }}
+      run: python3 -m nightvault --user "$GH_USER" --cards "$CARDS" --theme "$THEME" --out "$OUT" --tagline="$TAGLINE"
 
     - if: inputs.publish_branch != ''
       shell: bash

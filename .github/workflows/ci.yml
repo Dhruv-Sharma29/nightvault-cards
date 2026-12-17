@@ -19,12 +19,14 @@ jobs:
         id: draw
         uses: ./
         with:
-          cards: graveyard,folio,window,candles
+          cards: graveyard,folio,window,candles,reliquary,plaques,arch,ornaments,pulse,belfry,epitaph
+          tagline: CI run
           publish_branch: ""
       - name: Files were written
         env:
           FILES: ${{ steps.draw.outputs.files }}
         run: |
           echo "$FILES"
-          test "$(echo "$FILES" | wc -l)" -eq 8
+          # 8 single cards + arch + 4 ornaments, in two themes; plaques add 0-12 more.
+          test "$(echo "$FILES" | wc -l)" -ge 26
           while read -r f; do test -s "$f"; done <<< "$FILES"

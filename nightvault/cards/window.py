@@ -1,20 +1,23 @@
-"""Lancet Window: top languages as stained glass. Each pane's width is the language's
-share of bytes across owned, non-fork repos. Lead lines and text labels, so hue is never
-the only cue. Static."""
+"""Language shares as the sectors of a stained-glass rose window."""
+
+import math
+import zlib
 from collections import Counter
-from xml.sax.saxutils import escape
+
 from . import svg
-from ..tokens import SERIF
+from .art import frame, glow, star, text, title
 
-W, H = 420, 226
-X0, X1, TOP, SPRING, SILL = 24, 396, 16, 72, 132
+W, H = 420, 262
+
+
 GLASS = {
-    "dark": ["#b3122e", "#d4af6a", "#4f8a7b", "#e0334f", "#7a1426", "#6b5d61"],
-    "light": ["#b3122e", "#c9a24e", "#3f7f70", "#e7a3ad", "#5c0a14", "#a89a8e"],
+    "dark": ["#c8203f", "#c88a1e", "#3b6fd0", "#2f9a62"],
+    "light": ["#b3122e", "#b57712", "#2f5fb8", "#2f9358"],
 }
+GRISAILLE = {"dark": "#6f6a72", "light": "#a29a92"}
 
 
-def shares(user, top=5):
+def shares(user, top=4):
     sizes = Counter()
     for repo in user["repositories"]["nodes"]:
         for e in repo["languages"]["edges"]:
@@ -30,42 +33,75 @@ def shares(user, top=5):
     return [(name, s / total) for name, s in head]
 
 
+def colours(names, glass, grey):
+    """Colour follows the language, not its rank: a stable hash picks the slot, and a
+    collision takes the next free one (names visited in sorted order, so it is stable too)."""
+    taken = {}
+    for name in sorted(n for n in names if n != "Other"):
+        i = zlib.crc32(name.encode()) % len(glass)
+        while i in taken.values():
+            i = (i + 1) % len(glass)
+        taken[name] = i
+    return {n: glass[taken[n]] if n in taken else grey for n in names}
+
+
+def glass(panes, fill, t):
+    """Each angle of the rose window corresponds to the language share."""
+    out = [
+        '<g transform="translate(109 144)">',
+        (
+            f'<circle r="86" stroke="{t.gold}" fill="{t.well}"/>'
+            f'<circle r="82" stroke="{t.gold}" stroke-dasharray="1 3" stroke-width="2" fill="none"/>'
+        ),
+    ]
+    angle = -math.pi / 2
+    for name, share in panes:
+        end = angle + math.tau * share
+        c = fill.get(name, t.ash)
+        if share >= 1:
+            out.append(f'<circle r="78" fill="{c}"/>')
+        else:
+            out.append(
+                f'<path d="M0 0L{78 * math.cos(angle):.2f} {78 * math.sin(angle):.2f}'
+                f'A78 78 0 {int(share > 0.5)} 1 {78 * math.cos(end):.2f} {78 * math.sin(end):.2f}Z" '
+                f'fill="{c}" stroke="#201727" stroke-width="1.5"/>'
+            )
+        angle = end
+    out += [
+        "<defs>",
+        glow("glint", "#ffebcd", 0.46),
+        (
+            '<g id="petal" stroke="#1d1628" stroke-width="2" fill="none">'
+            '<path d="M0-14C-6-33-25-55 0-76C25-55 6-33 0-14Z" fill="#fff" fill-opacity=".12"/>'
+            '<path d="M0-36L-9-53L0-70L9-53Z" fill="#08041e" fill-opacity=".18"/>'
+            '<circle cy="-53" r="4" stroke-width="1" fill="#ffe1b2" fill-opacity=".55"/></g></defs>'
+        ),
+        '<circle r="78" fill="url(#glint)" stroke="#211a24" stroke-width="3"/>',
+    ]
+    out += [f'<use href="#petal" transform="rotate({i * 30})"/>' for i in range(12)]
+    out += [
+        (
+            '<circle r="34" fill="none" stroke="#211a24" stroke-width="2"/>'
+            '<circle r="16" stroke="#f5c98e" stroke-width="1.5" fill="#261626"/>'
+        ),
+        star(0, 0, 13, "#ffd694"),
+        "</g>",
+    ]
+    return "".join(out)
+
+
 def build(user, t):
     langs = shares(user)
-    glass = GLASS[t.name]
-    # Four-centred (Tudor) arch: tight haunches, then straight-ish rise to a point. Stays pointed when wide and low.
-    arch = (f"M{X0} {SILL}V{SPRING}C{X0} {SPRING - 30} {X0 + 18} {TOP + 22} {X0 + 60} {TOP + 16}"
-            f"L{W / 2} {TOP}L{X1 - 60} {TOP + 16}C{X1 - 18} {TOP + 22} {X1} {SPRING - 30} {X1} {SPRING}V{SILL}Z")
-    lead = "#0d0a0e"
-    f = f'font-family="{SERIF}"'
-
-    out = [f'<rect width="{W}" height="{H}" rx="10" fill="{t.card}"/>',
-           f'<defs><clipPath id="w"><path d="{arch}"/></clipPath>'
-           '<pattern id="q" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
-           f'<path d="M0 0V14M0 0H14" stroke="{lead}" stroke-width="1" opacity=".35"/></pattern>'
-           '<linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/>'
-           '<stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>',
-           '<g clip-path="url(#w)">']
-    x = X0
-    panes = langs or [("No languages yet", 1.0)]
-    for i, (_, share) in enumerate(panes):
-        w = (X1 - X0) * share
-        out.append(f'<rect x="{x:.1f}" y="0" width="{w + .5:.1f}" height="{SILL}" '
-                   f'fill="{glass[i] if langs else t.ash}"/>')
-        if i:  # came (lead line) between panes
-            out.append(f'<path d="M{x:.1f} 0V{SILL}" stroke="{lead}" stroke-width="2"/>')
-        x += w
-    out.append(f'<rect width="{W}" height="{SILL}" fill="url(#q)"/><rect width="{W}" height="{SILL}" fill="url(#sun)"/>'
-               f'<path d="M0 {SPRING + 4}H{W}" stroke="{lead}" stroke-width="2"/></g>')
-    out.append(f'<path d="{arch}" fill="none" stroke="{t.edge}" stroke-width="4"/>'
-               f'<rect x="{X0 - 8}" y="{SILL}" width="{X1 - X0 + 16}" height="7" rx="2" fill="{t.edge}"/>')
-
-    for i, (name, share) in enumerate(panes):
-        cx, y = 32 + (i % 2) * 196, 166 + (i // 2) * 21
-        label = f"{name} {share * 100:.1f}%" if langs else name
-        out.append(f'<rect x="{cx}" y="{y - 10}" width="11" height="11" rx="2" fill="{glass[i] if langs else t.ash}" '
-                   f'stroke="{t.muted}" stroke-width=".6"/>'
-                   f'<text x="{cx + 18}" y="{y}" {f} font-size="12.5" fill="{t.text}">{escape(label)}</text>')
-
+    fill = colours([n for n, _ in langs], GLASS[t.name], GRISAILLE[t.name])
+    out = [frame(W, H, t), title("Languages", 34, 49, 30, t.text, 240), glass(langs or [("", 1)], fill, t)]
+    for i, (name, share) in enumerate(langs):
+        y = 149 - (len(langs) - 1) * 15 + i * 30
+        out += [
+            f'<path d="M214 {y - 11}l6 6-6 6-6-6Z" fill="{fill[name]}" stroke="{t.muted}" stroke-width=".6"/>',
+            text(name, 227, y, 14, t.text, width=101),
+            text(f"{100 * share:.1f}%", 390, y, 14, t.number, "end", width=57, bold=True),
+        ]
+    if not langs:
+        out.append(text("No languages yet", 222, 151, 16, t.muted))
     desc = "; ".join(f"{n} {s * 100:.1f}%" for n, s in langs) or "No languages yet"
     return svg(W, H, "Most used languages", desc, "".join(out))
