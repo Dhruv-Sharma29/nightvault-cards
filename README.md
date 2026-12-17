@@ -2,6 +2,8 @@
 
 A moonlit abbey, a graveyard of contributions and a rose window of code. The cards use your GitHub data and work as standalone SVGs in a profile README.
 
+Available on the [GitHub Marketplace](https://github.com/marketplace/actions/nightvault-cards). Each user runs it in their own workflow with their own token, so there is no shared server to go down.
+
 The gallery uses the fictional account **Rowan Vale** and follows your system colour scheme. [Browse all light and dark SVGs](docs/).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/arch-dark.svg"><img src="docs/arch-light.svg" width="100%" alt="Rowan Vale"></picture>
@@ -32,7 +34,7 @@ The gallery uses the fictional account **Rowan Vale** and follows your system co
 
 ## Preview locally
 
-Run these commands from this folder with Python 3.10 or newer. The demo uses the standard library and works offline.
+Run these commands from this folder with Python 3.9 or newer. The demo uses the standard library and works offline.
 
 ```sh
 python3 -m nightvault --check
@@ -133,7 +135,7 @@ Pin `@v1` to follow fixes, or a full commit SHA for maximum safety. The default 
 ## Accessibility and design rules
 
 - The text palette is checked against the card surface on each run. Normal text needs 4.5:1, large text 3:1 (WCAG 1.4.3). A failing pair stops the run.
-- Crimson is used for fills, borders and seals, never for text in dark mode (`#B3122E` is only 2.74:1 on GitHub dark).
+- Rose accent text is held to the same 4.5:1 as body text, not the 3:1 allowed for large text.
 - Each card has its own opaque background, so its contrast doesn't depend on GitHub's page colour.
 - All motion sits inside `@media (prefers-reduced-motion: no-preference)`. With motion off, you get a complete still frame.
 - Every SVG has a `<title>` and `<desc>` with the actual numbers, and stays under 60 KB.
@@ -155,7 +157,7 @@ Pin `@v1` to follow fixes, or a full commit SHA for maximum safety. The default 
 
 **Windows or macOS runners?** Not supported in v1. Use `ubuntu-latest`.
 
-**Typing banner?** Not part of this action (it needs a live third-party server). If you use [readme-typing-svg](https://github.com/DenverCoder1/readme-typing-svg), switch colours with `<picture>`: `color=E8DCC4` (bone) for dark, `color=B3122E` (crimson) for light. A single URL that works on both is `color=D4213D`, which passes only because banner text is large.
+**Typing banner?** Not part of this action (it needs a live third-party server). If you use [readme-typing-svg](https://github.com/DenverCoder1/readme-typing-svg), switch colours with `<picture>`: `color=FFF0D6` (parchment, 16.8:1 on GitHub dark) for dark, `color=AA2947` (rose, 6.7:1 on white) for light. A single URL that works on both is `color=D4213D`, which passes only because banner text is large.
 
 ## Security
 
@@ -193,34 +195,36 @@ nightvault/fetch.py         the single GraphQL query
 nightvault/tokens.py        palette and contrast assert
 nightvault/check.py         self-test and sample account
 nightvault/cards/           one module per card
+nightvault/cards/art.py     shared frame, rule, star and lettering
+nightvault/type/            Pirata One outlines and their OFL licence
 examples/               workflow to copy into a profile repo
 docs/                   gallery images (sample account)
 ```
 
-## Publishing
+## Releasing updates
 
-Maintainer steps. Each one is done by hand on your account.
+The first release is the `v1` tag, which users pin with `@v1`. For each later release:
 
-1. Confirm the name is still free: search the [Marketplace](https://github.com/marketplace?type=actions) for "Nightvault Cards". (No GitHub account uses it as of 17 Dec 2026.)
-2. Create the **public** repo `nightvault-cards` and push this folder to it. Enable two-factor authentication on your account.
-3. Confirm CI is green.
-4. Update `CHANGELOG.md`, then tag and move the major tag:
+1. Run `python3 -m nightvault --check` and confirm CI is green on `main`.
+2. Check each changed card in Chrome, Firefox and Safari, in GitHub light and dark, with reduce-motion on and off, in the GitHub mobile app, and in a grayscale or colour-blindness simulation. Test a brand-new account and one with a full calendar.
+3. Add the version to `CHANGELOG.md`.
+4. Tag the release, then move `v1` to it so everyone on `@v1` gets the update:
 
    ```bash
-   git tag -a v1.0.0 -m "v1.0.0"
+   git tag -a v1.1.0 -m "v1.1.0"
    ```
 
    ```bash
-   git tag -fa v1 -m "v1" v1.0.0
+   git tag -fa v1 -m "v1" v1.1.0
    ```
 
    ```bash
-   git push origin v1.0.0 && git push -f origin v1
+   git push origin v1.1.0 && git push -f origin v1
    ```
 
-5. **Releases → Draft a new release** for `v1.0.0`, tick **Publish this Action to the GitHub Marketplace**, accept the Marketplace Developer Agreement if asked, pick a category, and publish.
+5. **Releases → Draft a new release** for `v1.1.0` with **Publish this Action to the GitHub Marketplace** ticked.
 
-Before each release: `--check` passes, and each card looks right in Chrome, Firefox and Safari, in GitHub light and dark, with reduce-motion on and off, in the GitHub mobile app, and in a grayscale or colour-blindness simulation. Test both a brand-new account and one with a full calendar.
+A change that breaks existing workflows (a renamed input or card) goes to `v2` instead, so `@v1` users are not affected.
 
 ## License
 
